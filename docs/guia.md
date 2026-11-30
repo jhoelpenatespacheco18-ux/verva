@@ -241,6 +241,27 @@ Las palabras clave, los nombres de las funciones integradas, los métodos, los t
 
 Las pruebas verifican que todos los idiomas tengan las mismas claves.
 
+### Traducir un programa
+
+Con `--traducir` se imprime el mismo programa escrito en otro idioma. El idioma de origen es el de `--idioma` (español por defecto):
+
+```
+python -m verba programa.vb --traducir en > programa_en.vb
+python -m verba programa_en.vb --idioma en --traducir es
+```
+
+La traducción cambia las palabras clave, las funciones integradas y los métodos. Los comentarios, los números, la indentación y **el texto entre comillas no cambian**. Si un texto del programa funciona como orden (por ejemplo, `si linea == "fin"`), sigue siendo el mismo texto en el otro idioma: tendrás que cambiarlo a mano.
+
+Si un nombre del programa coincide con una palabra del idioma de destino, la traducción se detiene con un error. Por ejemplo, `variable print = 1` no se puede traducir a inglés, porque `print` es la función de mostrar en inglés. Renombra la variable antes de traducir.
+
+### Ver el JavaScript generado
+
+Con `--mostrar-js` se imprime el código JavaScript que genera el compilador, sin ejecutarlo:
+
+```
+python -m verba programa.vb --mostrar-js
+```
+
 ## 13. Motores de ejecución
 
 Verba tiene tres motores que dan el mismo resultado (el motor `c` solo cubre un subconjunto del lenguaje, descrito abajo):

@@ -7,6 +7,7 @@ from . import Interprete, cargar, disponibles, preparar
 from .cbackend import CompiladorNoDisponible, compilar_c, ejecutar_c, generar_c
 from .compilador import NodeNoDisponible, NoSoportado, compilar_programa, ejecutar_js
 from .errores import ErrorVerba
+from .traductor import traducir
 
 
 def _formatear_error(error, idioma):
@@ -117,6 +118,41 @@ def ejecutar_archivo(ruta, idioma, max_pasos=None, motor="auto"):
         return 130
 
 
+def traducir_archivo(ruta, origen, destino):
+    """Imprime el programa traducido al idioma destino."""
+    try:
+        codigo = Path(ruta).read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    try:
+        sys.stdout.write(traducir(codigo, origen, destino))
+    except ErrorVerba as error:
+        error.archivo = str(ruta)
+        print(_formatear_error(error, origen), file=sys.stderr)
+        return 1
+    return 0
+
+
+def mostrar_js(ruta, idioma):
+    """Imprime el JavaScript que genera el compilador, sin ejecutarlo."""
+    try:
+        codigo = Path(ruta).read_text(encoding="utf-8")
+    except OSError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    try:
+        print(compilar_programa(codigo, str(ruta), idioma))
+    except ErrorVerba as error:
+        error.archivo = str(ruta)
+        print(_formatear_error(error, idioma), file=sys.stderr)
+        return 1
+    except NoSoportado as motivo:
+        print(f"error: el compilador no soporta {motivo}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def consola(idioma):
     interprete = Interprete(idioma)
     print(f"Verba · {idioma.nombre}  (Ctrl+D para salir)")
@@ -183,12 +219,34 @@ def main(argv=None):
         help="auto: compila a JavaScript si Node.js está instalado; c: compila a C con gcc o clang "
         "(usa JavaScript si no es posible); interprete: usa el intérprete",
     )
+    parser.add_argument(
+        "--traducir",
+        metavar="IDIOMA",
+        help="imprime el programa traducido al idioma indicado (usa --idioma como origen)",
+    )
+    parser.add_argument(
+        "--mostrar-js",
+        action="store_true",
+        help="imprime el JavaScript que genera el compilador, sin ejecutarlo",
+    )
     args = parser.parse_args(argv)
 
     try:
         idioma = cargar(args.idioma)
     except ValueError as error:
         parser.error(str(error))
+
+    if args.traducir or args.mostrar_js:
+        if not args.archivo:
+            parser.error("--traducir y --mostrar-js necesitan un archivo .vb")
+    if args.traducir:
+        try:
+            destino = cargar(args.traducir)
+        except ValueError as error:
+            parser.error(str(error))
+        return traducir_archivo(args.archivo, idioma, destino)
+    if args.mostrar_js:
+        return mostrar_js(args.archivo, idioma)
 
     if args.archivo:
         return ejecutar_archivo(args.archivo, idioma, args.max_pasos, args.motor)
